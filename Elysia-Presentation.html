@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELYSIA — Elysia Classic I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #0f0f0f;
+    --surface: rgba(24, 21, 19, 0.78);
+    --surface-strong: rgba(31, 27, 23, 0.9);
+    --surface-gold: rgba(212, 165, 116, 0.085);
+    --surface-pink: rgba(232, 180, 184, 0.07);
+    --border: rgba(212, 165, 116, 0.22);
+    --border-soft: rgba(232, 228, 223, 0.11);
+    --border-pink: rgba(232, 180, 184, 0.28);
+    --text: #e8e4df;
+    --muted: #a6a09a;
+    --gold: #d4a574;
+    --gold-bright: #efd2b0;
+    --pink: #e8b4b8;
+    --champ: #c9b896;
+    --stage-bg: #070707;
+    --slide-bg: #0f0f0f;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+    transition: opacity 0.65s var(--ease), visibility 0.65s var(--ease);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(15, 14, 13, 0.82);
+    border: 1px solid rgba(212, 165, 116, 0.25);
+    backdrop-filter: blur(12px);
+}
+
+.ctrl-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font: 400 15px/1 'IBM Plex Sans', sans-serif;
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 0.25s ease;
+}
+
+.ctrl-btn:hover {
+    color: var(--gold);
+}
+
+.ctrl-dots {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.ctrl-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(232, 228, 223, 0.22);
+    cursor: pointer;
+    transition: all 0.3s var(--ease);
+}
+
+.ctrl-dot.current {
+    width: 24px;
+    background: var(--gold);
+}
+
+.ctrl-count {
+    font: 400 12px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+    min-width: 58px;
+    text-align: center;
+}
+
+.edit-hotzone {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 84px;
+    height: 84px;
+    z-index: 10000;
+    cursor: pointer;
+}
+
+.edit-toggle {
+    position: fixed;
+    top: 18px;
+    left: 18px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 165, 116, 0.38);
+    background: rgba(16, 15, 14, 0.92);
+    color: var(--gold);
+    font: 400 12px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, background 0.3s ease;
+    z-index: 10001;
+}
+
+.edit-toggle.show,
+.edit-toggle.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.edit-toggle.active {
+    background: rgba(212, 165, 116, 0.2);
+    color: var(--gold-bright);
+}
+
+.editing-active [contenteditable="true"] {
+    outline: 1px dashed rgba(212, 165, 116, 0.45);
+    outline-offset: 3px;
+}
+
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #0f0f0f;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #0f0f0f;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls,
+    .edit-hotzone,
+    .edit-toggle {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+.orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    pointer-events: none;
+}
+
+.orb-1 {
+    width: 760px;
+    height: 760px;
+    left: 1060px;
+    top: 170px;
+    background: radial-gradient(circle, rgba(212, 165, 116, 0.55), transparent 68%);
+}
+
+.orb-2 {
+    width: 520px;
+    height: 520px;
+    left: 1500px;
+    top: -140px;
+    background: rgba(232, 180, 184, 0.2);
+}
+
+.orb-3 {
+    width: 420px;
+    height: 420px;
+    left: -140px;
+    top: 820px;
+    background: rgba(201, 184, 150, 0.14);
+}
+
+.orb-soft-tr {
+    width: 640px;
+    height: 640px;
+    right: -140px;
+    top: -160px;
+    background: radial-gradient(circle, rgba(212, 165, 116, 0.28), transparent 70%);
+}
+
+.orb-soft-bl {
+    width: 560px;
+    height: 560px;
+    left: -120px;
+    bottom: -180px;
+    background: radial-gradient(circle, rgba(232, 180, 184, 0.16), transparent 70%);
+}
+
+.orb-center {
+    width: 820px;
+    height: 820px;
+    left: 550px;
+    top: 140px;
+    background: radial-gradient(circle, rgba(212, 165, 116, 0.16), transparent 70%);
+}
+
+.vline {
+    position: absolute;
+    left: 96px;
+    top: 110px;
+    width: 1px;
+    height: 860px;
+    background: linear-gradient(transparent, rgba(212, 165, 116, 0.5), transparent);
+}
+
+.vline-cover {
+    left: 112px;
+    top: 140px;
+    height: 800px;
+}
+
+.copy {
+    position: absolute;
+    left: 170px;
+    top: 0;
+    height: 1080px;
+    width: 940px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.kicker {
+    font: 400 19px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 44px;
+}
+
+.brand {
+    font: 500 236px/0.82 'Cormorant', serif;
+    letter-spacing: 0.07em;
+    color: var(--text);
+    margin-left: -10px;
+}
+
+.product {
+    font: italic 400 66px/1 'Cormorant', serif;
+    color: var(--pink);
+    margin-top: 26px;
+}
+
+.rule {
+    width: 132px;
+    height: 1px;
+    background: var(--gold);
+    margin: 50px 0 40px;
+}
+
+.slogan {
+    font: 400 41px/1.28 'Cormorant', serif;
+    color: var(--text);
+    max-width: 940px;
+}
+
+.slogan em {
+    color: var(--muted);
+}
+
+.founders {
+    position: absolute;
+    left: 170px;
+    bottom: 84px;
+}
+
+.founders small {
+    display: block;
+    font: 400 15px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+}
+
+.founders p {
+    font: 300 25px/1 'IBM Plex Sans', sans-serif;
+    color: var(--text);
+    letter-spacing: 0.02em;
+}
+
+.founders p span {
+    color: var(--gold);
+    margin: 0 14px;
+}
+
+.watch {
+    position: absolute;
+    left: 1090px;
+    top: 70px;
+    width: 742px;
+    height: 940px;
+    overflow: visible;
+}
+
+.w-case-1 { stop-color: #7a5a44; }
+.w-case-2 { stop-color: #f0d3b2; }
+.w-case-3 { stop-color: #9c7356; }
+.w-case-4 { stop-color: #3e2e24; }
+.w-dial-1 { stop-color: #23201c; }
+.w-dial-2 { stop-color: #0c0b0a; }
+.strap { fill: #1d1714; }
+.stitch { fill: none; stroke: rgba(212, 165, 116, 0.35); stroke-width: 1.5; stroke-dasharray: 6 6; }
+.lug { fill: url(#caseGrad); }
+.bezel { fill: none; stroke: rgba(0, 0, 0, 0.45); stroke-width: 3; }
+.dial-edge { fill: none; stroke: rgba(240, 211, 178, 0.25); stroke-width: 1; }
+.tick { stroke: rgba(232, 228, 223, 0.45); stroke-width: 1.4; }
+.tick.major { stroke: #e8e4df; stroke-width: 4; }
+.dial-word { font: 500 22px 'Cormorant', serif; letter-spacing: 0.4em; fill: #e8e4df; text-anchor: middle; }
+.dial-sub { font: italic 400 15px 'Cormorant', serif; letter-spacing: 0.12em; fill: var(--gold); text-anchor: middle; }
+.hand { fill: #ede6dc; }
+.hand-s line { stroke: var(--gold); stroke-width: 2.4; }
+.hand-s circle { fill: var(--gold); }
+.cap { fill: #f0d3b2; }
+.glare { fill: rgba(255, 255, 255, 0.055); }
+.toled { animation: toled 10s var(--ease) infinite; }
+.toled-tint { fill: url(#toledGrad); }
+.toled-ring { fill: none; stroke: rgba(243, 217, 184, 0.18); stroke-width: 7; }
+.toled-arc { fill: none; stroke: #f3d9b8; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 800 1144; }
+.ui { font-family: 'IBM Plex Sans', sans-serif; fill: #f6e3cc; text-anchor: middle; }
+.ui-big { font-size: 34px; font-weight: 400; }
+.ui-sm { font-size: 17px; letter-spacing: 0.22em; font-weight: 300; }
+.ui-pill { fill: rgba(243, 217, 184, 0.14); stroke: rgba(243, 217, 184, 0.55); stroke-width: 1.2; }
+.dial-print { animation: dialPrint 10s var(--ease) infinite; }
+
+@keyframes dialPrint {
+    0%, 36% { opacity: 1; }
+    46%, 82% { opacity: 0.08; }
+    92%, 100% { opacity: 1; }
+}
+
+@keyframes toled {
+    0%, 36% { opacity: 0; }
+    46%, 82% { opacity: 1; }
+    92%, 100% { opacity: 0; }
+}
+
+.modes {
+    position: absolute;
+    right: 86px;
+    bottom: 90px;
+    text-align: right;
+    font: 400 15px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+}
+
+.modes div {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.modes i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.m-classic { color: var(--text); animation: modeA 10s var(--ease) infinite; }
+.m-smart { color: var(--gold); animation: modeB 10s var(--ease) infinite; }
+
+@keyframes modeA {
+    0%, 36% { opacity: 1; }
+    46%, 82% { opacity: 0.22; }
+    92%, 100% { opacity: 1; }
+}
+
+@keyframes modeB {
+    0%, 36% { opacity: 0.22; }
+    46%, 82% { opacity: 1; }
+    92%, 100% { opacity: 0.22; }
+}
+
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+    transition-delay: var(--d, 0s);
+}
+
+.slide.visible .reveal {
+    opacity: 1;
+    transform: none;
+}
+
+.watch-in {
+    opacity: 0;
+    transform: scale(0.94);
+    transform-origin: 50% 50%;
+    transition: opacity 1.6s var(--ease) 0.25s, transform 1.6s var(--ease) 0.25s;
+}
+
+.slide.visible .watch-in {
+    opacity: 1;
+    transform: none;
+}
+
+.slide-frame {
+    position: absolute;
+    left: 140px;
+    right: 96px;
+    top: 72px;
+    bottom: 78px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.slide-top {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.eyebrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(212, 165, 116, 0.18);
+    padding-bottom: 14px;
+}
+
+.eyebrow {
+    font: 500 15px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.slide-meta {
+    font: 400 14px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.slide-title {
+    font: 500 62px/1.05 'Cormorant', serif;
+    color: var(--text);
+    letter-spacing: 0.01em;
+}
+
+.slide-title em {
+    font-style: italic;
+    color: var(--pink);
+    font-weight: 500;
+}
+
+.slide-title .gold-italic {
+    font-style: italic;
+    color: var(--gold);
+}
+
+.panel {
+    background: linear-gradient(155deg, rgba(28, 25, 22, 0.88), rgba(18, 16, 15, 0.92));
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 28px 32px;
+    position: relative;
+}
+
+.panel-gold {
+    background: linear-gradient(155deg, rgba(212, 165, 116, 0.13), rgba(24, 20, 17, 0.92));
+    border: 1px solid rgba(212, 165, 116, 0.38);
+}
+
+.panel-pink {
+    background: linear-gradient(155deg, rgba(232, 180, 184, 0.11), rgba(24, 20, 19, 0.92));
+    border: 1px solid var(--border-pink);
+}
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font: 500 13px/1 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(212, 165, 116, 0.11);
+    border: 1px solid rgba(212, 165, 116, 0.28);
+}
+
+.tag-pink {
+    color: var(--pink);
+    background: rgba(232, 180, 184, 0.1);
+    border-color: rgba(232, 180, 184, 0.3);
+}
+
+.tag-muted {
+    color: var(--champ);
+    background: rgba(201, 184, 150, 0.09);
+    border-color: rgba(201, 184, 150, 0.24);
+}
+
+.card-heading {
+    font: 600 34px/1.12 'Cormorant', serif;
+    color: var(--text);
+}
+
+.card-sub {
+    font: 400 19px/1.42 'IBM Plex Sans', sans-serif;
+    color: var(--muted);
+}
+
+.card-sub strong,
+.clean-list li strong {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.clean-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.clean-list li {
+    position: relative;
+    padding-left: 22px;
+    font: 300 20px/1.38 'IBM Plex Sans', sans-serif;
+    color: #d6d0c9;
+}
+
+.clean-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+}
+
+.kpi-num {
+    font: 600 58px/0.96 'Cormorant', serif;
+    color: var(--gold-bright);
+}
+
+.kpi-label {
+    font: 400 14px/1.3 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+.kpi-note {
+    font: 300 17px/1.3 'IBM Plex Sans', sans-serif;
+    color: var(--champ);
+    margin-top: 6px;
+}
+
+.s2-top-grid {
+    display: grid;
+    grid-template-columns: 1fr 150px 1fr;
+    gap: 24px;
+    align-items: stretch;
+}
+
+.s2-pole {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 30px 34px;
+}
+
+.s2-pole-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.s2-metrics-strip {
+    display: flex;
+    gap: 14px;
+}
+
+.mini-stat {
+    flex: 1;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mini-stat span {
+    display: block;
+    font: 600 28px/1.05 'Cormorant', serif;
+    color: var(--text);
+}
+
+.mini-stat small {
+    display: block;
+    margin-top: 4px;
+    font: 400 13px/1.2 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.pain-box {
+    padding: 18px 22px;
+    border-radius: 14px;
+    background: rgba(232, 180, 184, 0.08);
+    border-left: 3px solid var(--pink);
+    font: 300 19px/1.38 'IBM Plex Sans', sans-serif;
+    color: var(--text);
+}
+
+.pain-box strong {
+    color: var(--pink);
+    font-weight: 500;
+}
+
+.s2-bridge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.s2-bridge-ring {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    border: 1px solid rgba(212, 165, 116, 0.45);
+    background: radial-gradient(circle, rgba(212, 165, 116, 0.18), rgba(15, 15, 15, 0.9));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.s2-bridge-ring strong {
+    font: italic 600 34px/1 'Cormorant', serif;
+    color: var(--gold);
+}
+
+.s2-bridge-ring span {
+    font: 400 11px/1.2 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.s2-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.38fr 0.82fr;
+    gap: 26px;
+}
+
+.niche-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.niche-item {
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(212, 165, 116, 0.16);
+}
+
+.niche-item h4 {
+    font: 600 25px/1.12 'Cormorant', serif;
+    color: var(--gold-bright);
+    margin-bottom: 8px;
+}
+
+.niche-item p {
+    font: 300 17px/1.35 'IBM Plex Sans', sans-serif;
+    color: var(--muted);
+}
+
+.calm-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 30px 36px;
+}
+
+.calm-quote {
+    font: italic 500 34px/1.2 'Cormorant', serif;
+    color: var(--text);
+}
+
+.s3-layout {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 30px;
+    flex: 1;
+    margin-top: 18px;
+}
+
+.s3-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.s3-banner {
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.s3-banner-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--gold);
+    font: 600 24px/1 'Cormorant', serif;
+}
+
+.s3-modes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.s3-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.s3-right {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 20px;
+}
+
+.wrist-card {
+    padding: 22px 26px;
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 24px;
+    align-items: center;
+    overflow: hidden;
+}
+
+.s4-layout {
+    display: grid;
+    grid-template-columns: 700px 1fr;
+    gap: 34px;
+    flex: 1;
+    margin-top: 18px;
+    align-items: center;
+}
+
+.s4-diagram-box {
+    height: 760px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.s4-layers {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.layer-card {
+    display: grid;
+    grid-template-columns: 68px 1fr;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 26px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(29, 25, 22, 0.9), rgba(17, 15, 14, 0.92));
+    border: 1px solid rgba(212, 165, 116, 0.2);
+}
+
+.layer-card.highlight {
+    background: linear-gradient(145deg, rgba(212, 165, 116, 0.16), rgba(24, 20, 17, 0.95));
+    border-color: rgba(212, 165, 116, 0.48);
+}
+
+.layer-num {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    border: 1px solid rgba(212, 165, 116, 0.38);
+    background: rgba(212, 165, 116, 0.09);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 600 28px/1 'Cormorant', serif;
+    color: var(--gold-bright);
+}
+
+.layer-card h3 {
+    font: 600 28px/1.12 'Cormorant', serif;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.layer-card p {
+    font: 300 18px/1.35 'IBM Plex Sans', sans-serif;
+    color: var(--muted);
+}
+
+.comp-table-wrap {
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid rgba(212, 165, 116, 0.25);
+    background: rgba(20, 18, 16, 0.88);
+}
+
+.comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.comp-table th,
+.comp-table td {
+    padding: 20px 22px;
+    text-align: center;
+    border-bottom: 1px solid rgba(232, 228, 223, 0.08);
+    font: 300 19px/1.3 'IBM Plex Sans', sans-serif;
+    color: var(--muted);
+}
+
+.comp-table th {
+    font: 500 15px/1.3 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--champ);
+    background: rgba(255, 255, 255, 0.025);
+    padding: 22px 18px;
+}
+
+.comp-table th:first-child,
+.comp-table td:first-child {
+    text-align: left;
+    padding-left: 30px;
+    width: 22%;
+    color: var(--text);
+    font-weight: 500;
+}
+
+.comp-table tr:last-child td {
+    border-bottom: none;
+}
+
+.comp-table .col-elysia {
+    background: rgba(212, 165, 116, 0.13);
+    color: var(--gold-bright);
+    font-weight: 500;
+    border-left: 1px solid rgba(212, 165, 116, 0.36);
+    border-right: 1px solid rgba(212, 165, 116, 0.36);
+}
+
+.comp-table th.col-elysia {
+    background: rgba(212, 165, 116, 0.24);
+    color: #fff6ea;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+}
+
+.s5-diff {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 22px 32px;
+}
+
+.s6-grid {
+    display: grid;
+    grid-template-columns: 0.96fr 1.04fr;
+    gap: 28px;
+    flex: 1;
+    margin-top: 18px;
+}
+
+.s6-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.unit-card {
+    padding: 24px 28px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.028);
+    border: 1px solid rgba(212, 165, 116, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.unit-card.primary {
+    background: linear-gradient(150deg, rgba(212, 165, 116, 0.15), rgba(24, 20, 17, 0.92));
+    border-color: rgba(212, 165, 116, 0.42);
+}
+
+.unit-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.unit-head h4 {
+    font: 600 31px/1.1 'Cormorant', serif;
+    color: var(--text);
+}
+
+.unit-margin-pill {
+    font: 500 16px/1 'IBM Plex Sans', sans-serif;
+    color: var(--gold-bright);
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(212, 165, 116, 0.16);
+    border: 1px solid rgba(212, 165, 116, 0.35);
+}
+
+.unit-flow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font: 400 20px/1 'IBM Plex Sans', sans-serif;
+}
+
+.unit-bar {
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    display: flex;
+}
+
+.unit-bar-cost {
+    background: rgba(232, 180, 184, 0.48);
+    height: 100%;
+}
+
+.unit-bar-profit {
+    background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+    height: 100%;
+}
+
+.s7-ops-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.s7-team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.role-card {
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.role-num {
+    font: italic 500 22px/1 'Cormorant', serif;
+    color: var(--gold);
+}
+
+.s8-grid {
+    display: grid;
+    grid-template-columns: 1.06fr 0.94fr;
+    gap: 28px;
+    flex: 1;
+    margin-top: 18px;
+}
+
+.inv-block {
+    padding: 18px 22px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.inv-block-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(212, 165, 116, 0.18);
+}
+
+.inv-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 22px;
+}
+
+.inv-row {
+    display: flex;
+    justify-content: space-between;
+    font: 300 17px/1.35 'IBM Plex Sans', sans-serif;
+    color: var(--muted);
+}
+
+.inv-row strong {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.fund-source {
+    display: grid;
+    grid-template-columns: 88px 1fr auto;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 22px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(212, 165, 116, 0.2);
+}
+
+.fund-pct {
+    font: 600 40px/1 'Cormorant', serif;
+    color: var(--gold-bright);
+}
+
+.s9-top-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.s9-main {
+    display: grid;
+    grid-template-columns: 1.16fr 0.84fr;
+    gap: 26px;
+    align-items: stretch;
+}
+
+.fin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.fin-table th,
+.fin-table td {
+    padding: 13px 18px;
+    border-bottom: 1px solid rgba(232, 228, 223, 0.08);
+    font: 300 17px/1.25 'IBM Plex Sans', sans-serif;
+    text-align: right;
+    color: var(--muted);
+}
+
+.fin-table th {
+    font: 500 14px/1.2 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(212, 165, 116, 0.09);
+    padding: 16px 18px;
+}
+
+.fin-table th:first-child,
+.fin-table td:first-child {
+    text-align: left;
+    color: var(--text);
+    font-weight: 400;
+}
+
+.fin-table tr.row-strong td {
+    color: var(--text);
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.fin-table tr.row-net td {
+    background: rgba(212, 165, 116, 0.18);
+    color: var(--gold-bright);
+    font-weight: 600;
+    font-size: 19px;
+    border-bottom: none;
+}
+
+.s10-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    flex: 1;
+    margin-top: 18px;
+}
+
+.s10-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.s10-item {
+    flex: 1;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+}
+
+.s11-phases {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    position: relative;
+}
+
+.phase-card {
+    padding: 30px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.phase-num {
+    font: 600 54px/1 'Cormorant', serif;
+    color: var(--gold);
+}
+
+.s11-solar-showcase {
+    padding: 26px 34px;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 30px;
+    align-items: center;
+}
+
+.s12-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+}
+
+.reason-card {
+    padding: 28px 32px;
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 22px;
+    align-items: center;
+}
+
+.reason-idx {
+    font: 600 64px/0.9 'Cormorant', serif;
+    color: var(--gold);
+}
+
+.closing-banner {
+    padding: 28px 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(212, 165, 116, 0.2), rgba(232, 180, 184, 0.08), rgba(18, 16, 15, 0.95));
+    border: 1px solid rgba(212, 165, 116, 0.45);
+}
+
+.closing-brand {
+    font: 600 58px/1 'Cormorant', serif;
+    letter-spacing: 0.16em;
+    color: var(--text);
+}
+
+.closing-quote {
+    font: italic 400 36px/1.2 'Cormorant', serif;
+    color: var(--gold-bright);
+    text-align: right;
+}
+</style>
+</head>
+<body>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Modo edición (E)">Editar texto</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+    <section class="slide active">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+        <div class="vline vline-cover"></div>
+
+        <div class="copy">
+            <p class="kicker reveal" style="--d:.1s">Relojería híbrida · Tecnología TOLED transparente</p>
+            <h1 class="brand reveal" style="--d:.25s">ELYSIA</h1>
+            <p class="product reveal" style="--d:.45s">Elysia Classic I</p>
+            <div class="rule reveal" style="--d:.6s"></div>
+            <p class="slogan reveal" style="--d:.75s">La elegancia de la relojería clásica.<br><em>El poder del smartwatch, invisible hasta que tú decides.</em></p>
+        </div>
+
+        <div class="founders reveal" style="--d:1s">
+            <small>Equipo fundador</small>
+            <p>Nazar Petrushchak<span>·</span>Sergi Moll Brisa<span>·</span>Francisco Mesa Muñoz</p>
+        </div>
+
+        <div class="watch-in">
+            <svg class="watch" viewBox="-300 -380 600 760" aria-label="Elysia Classic I">
+                <defs>
+                    <linearGradient id="caseGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" class="w-case-1"/>
+                        <stop offset=".35" class="w-case-2"/>
+                        <stop offset=".7" class="w-case-3"/>
+                        <stop offset="1" class="w-case-4"/>
+                    </linearGradient>
+                    <radialGradient id="dialGrad" cx=".4" cy=".35" r=".8">
+                        <stop offset="0" class="w-dial-1"/>
+                        <stop offset="1" class="w-dial-2"/>
+                    </radialGradient>
+                    <radialGradient id="toledGrad">
+                        <stop offset="0" stop-color="#f3d9b8" stop-opacity=".16"/>
+                        <stop offset="1" stop-color="#f3d9b8" stop-opacity=".04"/>
+                    </radialGradient>
+                    <linearGradient id="fadeV" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+                        <stop offset=".22" stop-color="#fff"/>
+                        <stop offset=".78" stop-color="#fff"/>
+                        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                    </linearGradient>
+                    <mask id="strapMask">
+                        <rect x="-300" y="-380" width="600" height="760" fill="url(#fadeV)"/>
+                    </mask>
+                    <filter id="glow">
+                        <feGaussianBlur stdDeviation="3" result="b"/>
+                        <feMerge>
+                            <feMergeNode in="b"/>
+                            <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                    </filter>
+                </defs>
+                <g mask="url(#strapMask)">
+                    <path class="strap" d="M-100,-200 L-96,-380 L96,-380 L100,-200 Z"/>
+                    <path class="stitch" d="M-84,-210 L-81,-380 M84,-210 L81,-380"/>
+                    <path class="strap" d="M-100,200 L-96,380 L96,380 L100,200 Z"/>
+                    <path class="stitch" d="M-84,210 L-81,380 M84,210 L81,380"/>
+                </g>
+                <rect class="lug" x="-134" y="-262" width="36" height="74" rx="10"/>
+                <rect class="lug" x="98" y="-262" width="36" height="74" rx="10"/>
+                <rect class="lug" x="-134" y="188" width="36" height="74" rx="10"/>
+                <rect class="lug" x="98" y="188" width="36" height="74" rx="10"/>
+                <rect x="226" y="-24" width="38" height="48" rx="8" fill="url(#caseGrad)"/>
+                <circle r="236" fill="url(#caseGrad)"/>
+                <circle class="bezel" r="216"/>
+                <circle r="206" fill="url(#dialGrad)"/>
+                <circle class="dial-edge" r="198"/>
+                <g class="ticks"></g>
+                <g class="dial-print">
+                    <text class="dial-word" y="-88">ELYSIA</text>
+                    <text class="dial-sub" y="112">Classic I</text>
+                </g>
+                <g class="hand-h"><path class="hand" d="M-8,22 L-5,-108 L0,-122 L5,-108 L8,22 Z"/></g>
+                <g class="hand-m"><path class="hand" d="M-6,26 L-3.5,-166 L0,-180 L3.5,-166 L6,26 Z"/></g>
+                <g class="hand-s"><line y1="40" y2="-188"/><circle r="5"/></g>
+                <circle class="cap" r="9"/>
+                <g class="toled" filter="url(#glow)">
+                    <circle class="toled-tint" r="204"/>
+                    <circle class="toled-ring" r="180"/>
+                    <circle class="toled-arc" r="180" transform="rotate(-90)"/>
+                    <text class="ui ui-big" y="-100">♥ 72</text>
+                    <text class="ui ui-sm" y="-72">LPM</text>
+                    <rect class="ui-pill" x="-138" y="-30" width="276" height="60" rx="30"/>
+                    <text class="ui" y="8" style="font-size:21px">Llamada entrante</text>
+                    <text class="ui ui-big" y="96">8.420</text>
+                    <text class="ui ui-sm" y="124">PASOS</text>
+                </g>
+                <ellipse class="glare" cx="-70" cy="-110" rx="160" ry="62" transform="rotate(-32 -70 -110)"/>
+            </svg>
+        </div>
+
+        <div class="modes reveal" style="--d:1.2s">
+            <div class="m-classic"><i></i>Modo clásico</div>
+            <div class="m-smart"><i></i>Modo smart</div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-soft-tr"></div>
+        <div class="orb orb-soft-bl"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">02 · El problema y la brecha de mercado</span>
+                    <span class="slide-meta">ELYSIA · Diagnóstico de mercado</span>
+                </div>
+                <h2 class="slide-title">Un mercado dividido que obliga al usuario a <em>renunciar</em></h2>
+            </div>
+
+            <div class="s2-top-grid reveal" style="--d:.2s">
+                <div class="panel s2-pole">
+                    <div class="s2-pole-head">
+                        <span class="tag">Extremo A · Tradición</span>
+                        <span class="slide-meta">0% Conectado</span>
+                    </div>
+                    <div>
+                        <h3 class="card-heading">Relojería Analógica Clásica</h3>
+                        <p class="card-sub" style="margin-top:8px">Prestigio artesanal, lujo atemporal y elegancia formal impecable.</p>
+                    </div>
+                    <div class="s2-metrics-strip">
+                        <div class="mini-stat">
+                            <span>Años</span>
+                            <small>Autonomía mecánica</small>
+                        </div>
+                        <div class="mini-stat">
+                            <span>Alta</span>
+                            <small>Presencia formal</small>
+                        </div>
+                        <div class="mini-stat">
+                            <span>0%</span>
+                            <small>Conectividad digital</small>
+                        </div>
+                    </div>
+                    <div class="pain-box">
+                        <strong>Problema:</strong> Desconexión absoluta que obliga a sacar el móvil constantemente en reuniones, eventos o cenas formales.
+                    </div>
+                </div>
+
+                <div class="s2-bridge">
+                    <div style="width:1px;height:68px;background:linear-gradient(transparent,var(--gold))"></div>
+                    <div class="s2-bridge-ring">
+                        <strong>Brecha</strong>
+                        <span>Sin opción híbrida real</span>
+                    </div>
+                    <div style="width:1px;height:68px;background:linear-gradient(var(--gold),transparent)"></div>
+                </div>
+
+                <div class="panel s2-pole">
+                    <div class="s2-pole-head">
+                        <span class="tag tag-pink">Extremo B · Hiperconexión</span>
+                        <span class="slide-meta">2 – 7 Días batería</span>
+                    </div>
+                    <div>
+                        <h3 class="card-heading">Smartwatches Actuales</h3>
+                        <p class="card-sub" style="margin-top:8px">Conectividad total, notificaciones continuas y métricas avanzadas de salud.</p>
+                    </div>
+                    <div class="s2-metrics-strip">
+                        <div class="mini-stat">
+                            <span>100%</span>
+                            <small>Funciones smart</small>
+                        </div>
+                        <div class="mini-stat">
+                            <span>2 – 7 días</span>
+                            <small>Recarga constante</small>
+                        </div>
+                        <div class="mini-stat">
+                            <span>Baja</span>
+                            <small>Armonía con traje</small>
+                        </div>
+                    </div>
+                    <div class="pain-box">
+                        <strong>Problema:</strong> Estética deportiva con pantallas negras intrusivas que rompen un traje formal y generan sobrecarga de distracciones.
+                    </div>
+                </div>
+            </div>
+
+            <div class="s2-bottom-grid reveal" style="--d:.35s">
+                <div class="panel" style="padding:24px 30px">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="tag tag-muted">El nicho detectado · Transversal en edad</span>
+                        <span class="slide-meta">3 perfiles convergentes</span>
+                    </div>
+                    <div class="niche-cards">
+                        <div class="niche-item">
+                            <h4>Ejecutivos y Profesionales</h4>
+                            <p>Vestimenta formal diaria que exige discreción en reuniones de alto nivel.</p>
+                        </div>
+                        <div class="niche-item">
+                            <h4>Amantes de la Relojería</h4>
+                            <p>Valoración de agujas reales y materiales nobles con inquietud tecnológica.</p>
+                        </div>
+                        <div class="niche-item">
+                            <h4>Jóvenes en Eventos</h4>
+                            <p>Cuidan su imagen en ocasiones formales sin renunciar a estar conectados.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel panel-gold calm-panel">
+                    <span class="tag">Filosofía clave</span>
+                    <h3 class="calm-quote">Calm Technology</h3>
+                    <p class="card-sub">Tecnología discreta al servicio del usuario: información solo cuando se solicita, <strong>sin adicción ni pantallas intrusivas</strong>.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-1" style="opacity:.55"></div>
+        <div class="orb orb-soft-bl"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">03 · La solución — Elysia Classic I</span>
+                    <span class="slide-meta">Innovación TOLED en Zafiro</span>
+                </div>
+                <h2 class="slide-title">Dos relojes en una sola pieza. <span class="gold-italic">Cero concesiones.</span></h2>
+            </div>
+
+            <div class="s3-layout">
+                <div class="s3-left">
+                    <div class="panel panel-gold s3-banner reveal" style="--d:.18s">
+                        <div class="s3-banner-icon">◈</div>
+                        <div>
+                            <span class="eyebrow" style="font-size:13px;letter-spacing:.26em">Innovación central</span>
+                            <p class="card-sub" style="margin-top:6px;font-size:21px;color:var(--text)">Pantalla táctil <strong>TOLED 100% transparente</strong> integrada directamente en el <strong>cristal de zafiro</strong>, situada por delante de las agujas reales.</p>
+                        </div>
+                    </div>
+
+                    <div class="s3-modes-grid reveal" style="--d:.28s">
+                        <div class="panel" style="display:flex;flex-direction:column;gap:14px">
+                            <span class="tag tag-muted">Modo Clásico · Pantalla apagada</span>
+                            <h3 class="card-heading">100% Invisible</h3>
+                            <ul class="clean-list">
+                                <li>Estética pura de <strong>reloj mecánico</strong> en caja de acero inoxidable.</li>
+                                <li>Transparencia óptica total sobre la esfera y agujas físicas.</li>
+                                <li><strong>Respaldo analógico:</strong> si la batería digital se agota, las agujas siguen dando la hora.</li>
+                            </ul>
+                        </div>
+
+                        <div class="panel panel-gold" style="display:flex;flex-direction:column;gap:14px">
+                            <span class="tag">Modo Smart · Un toque al botón</span>
+                            <h3 class="card-heading">Esfera Viva al Instante</h3>
+                            <ul class="clean-list">
+                                <li>La esfera completa se ilumina con interfaz táctil de alto contraste.</li>
+                                <li><strong>Notificaciones, llamadas, control de música, GPS</strong> y métricas de salud.</li>
+                                <li>Desaparece al instante tras la consulta sin dejar rastro digital.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="s3-kpis reveal" style="--d:.38s">
+                        <div class="panel" style="padding:22px 26px">
+                            <div class="kpi-num">544,50 €</div>
+                            <div class="kpi-label">Precio PVP Final</div>
+                            <div class="kpi-note">450,00 € base sin IVA</div>
+                        </div>
+                        <div class="panel" style="padding:22px 26px">
+                            <div class="kpi-num">10–15 d</div>
+                            <div class="kpi-label">Autonomía Smart</div>
+                            <div class="kpi-note">Años en mecanismo analógico</div>
+                        </div>
+                        <div class="panel" style="padding:22px 26px">
+                            <div class="kpi-num" style="font-size:44px;line-height:1.18">Acero &amp; Zafiro</div>
+                            <div class="kpi-label">Materiales Nobles</div>
+                            <div class="kpi-note">Correas intercambiables</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="s3-right reveal" style="--d:.32s">
+                    <div class="panel wrist-card">
+                        <svg viewBox="0 0 240 260" width="220" height="240" aria-label="Modo ejecutivo en muñeca">
+                            <rect x="10" y="18" width="92" height="224" rx="14" fill="#17191e" stroke="rgba(212,165,116,0.3)" stroke-width="1.5"/>
+                            <rect x="92" y="30" width="18" height="200" rx="4" fill="#dfd9d0"/>
+                            <circle cx="80" cy="212" r="5" fill="#d4a574"/>
+                            <rect x="110" y="64" width="116" height="132" rx="54" fill="#2a211b"/>
+                            <rect x="150" y="18" width="36" height="224" rx="8" fill="#1d1613" stroke="rgba(212,165,116,0.28)" stroke-width="1.2"/>
+                            <circle cx="168" cy="130" r="62" fill="url(#caseGrad)"/>
+                            <circle cx="168" cy="130" r="53" fill="#131110" stroke="rgba(240,211,178,0.35)" stroke-width="1.2"/>
+                            <line x1="168" y1="130" x2="168" y2="96" stroke="#ede6dc" stroke-width="3.2" stroke-linecap="round"/>
+                            <line x1="168" y1="130" x2="196" y2="130" stroke="#ede6dc" stroke-width="2.4" stroke-linecap="round"/>
+                            <circle cx="168" cy="130" r="3.5" fill="#d4a574"/>
+                        </svg>
+                        <div>
+                            <span class="tag tag-muted">Escenario Formal · Traje Ejecutivo</span>
+                            <h4 class="card-heading" style="margin-top:12px">Presencia Clásica en Reuniones</h4>
+                            <p class="card-sub" style="margin-top:10px">Bajo el puño de camisa y traje sastre, Elysia luce como alta relojería tradicional sin brillo de pantalla.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel panel-gold wrist-card">
+                        <svg viewBox="0 0 240 260" width="220" height="240" aria-label="Modo smart casual en muñeca">
+                            <rect x="12" y="34" width="84" height="192" rx="18" fill="#2b2623" stroke="rgba(212,165,116,0.28)" stroke-width="1.5"/>
+                            <rect x="96" y="64" width="130" height="132" rx="54" fill="#342820"/>
+                            <rect x="150" y="18" width="36" height="224" rx="8" fill="#2d231c" stroke="rgba(212,165,116,0.38)" stroke-width="1.2"/>
+                            <circle cx="168" cy="130" r="62" fill="url(#caseGrad)"/>
+                            <circle cx="168" cy="130" r="53" fill="#141210"/>
+                            <circle cx="168" cy="130" r="45" fill="none" stroke="#f3d9b8" stroke-width="3" stroke-dasharray="210 300"/>
+                            <line x1="168" y1="130" x2="150" y2="102" stroke="rgba(237,230,220,0.45)" stroke-width="2.6" stroke-linecap="round"/>
+                            <line x1="168" y1="130" x2="195" y2="118" stroke="rgba(237,230,220,0.45)" stroke-width="2" stroke-linecap="round"/>
+                            <text x="168" y="116" text-anchor="middle" fill="#f6e3cc" font-size="13" font-family="IBM Plex Sans">♥ 74 · GPS</text>
+                            <rect x="132" y="125" width="72" height="18" rx="9" fill="rgba(243,217,184,0.18)" stroke="#f3d9b8" stroke-width="0.9"/>
+                            <text x="168" y="138" text-anchor="middle" fill="#fff6ea" font-size="10" font-family="IBM Plex Sans">Música · 1 mensaje</text>
+                            <text x="168" y="158" text-anchor="middle" fill="#d4a574" font-size="11" font-family="IBM Plex Sans">9.140 pasos</text>
+                        </svg>
+                        <div>
+                            <span class="tag">Escenario Diario · Casual &amp; Activo</span>
+                            <h4 class="card-heading" style="margin-top:12px">Versatilidad y Control Táctil</h4>
+                            <p class="card-sub" style="margin-top:10px">Con correas intercambiables y un toque al botón, activa GPS, salud, llamadas y música sobre el zafiro.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-center"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">04 · Arquitectura interna y prototipo</span>
+                    <span class="slide-meta">Estructura multicapa 5 niveles</span>
+                </div>
+                <h2 class="slide-title">Ingeniería híbrida en <em>tamaño clásico</em></h2>
+            </div>
+
+            <div class="s4-layout">
+                <div class="panel s4-diagram-box reveal" style="--d:.2s">
+                    <svg viewBox="0 0 620 700" width="620" height="700" aria-label="Esquema técnico explosionado Elysia Classic I">
+                        <defs>
+                            <linearGradient id="isoGold" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#f3d9b8" stop-opacity="0.45"/>
+                                <stop offset="1" stop-color="#d4a574" stop-opacity="0.12"/>
+                            </linearGradient>
+                            <linearGradient id="isoSteel" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0" stop-color="#5c4b3e"/>
+                                <stop offset="0.5" stop-color="#e5cbb0"/>
+                                <stop offset="1" stop-color="#4d3d32"/>
+                            </linearGradient>
+                        </defs>
+                        <line x1="270" y1="60" x2="270" y2="640" stroke="rgba(212,165,116,0.35)" stroke-width="1.5" stroke-dasharray="6 6"/>
+
+                        <g transform="translate(270, 98)">
+                            <ellipse rx="178" ry="56" fill="url(#isoGold)" stroke="#f3d9b8" stroke-width="2"/>
+                            <ellipse rx="146" ry="44" fill="none" stroke="rgba(243,217,184,0.45)" stroke-width="1.2" stroke-dasharray="10 6"/>
+                            <text x="0" y="5" text-anchor="middle" fill="#fff6ea" font-size="15" font-family="IBM Plex Sans" letter-spacing="2">TOLED + ZAFIRO</text>
+                            <line x1="182" y1="0" x2="290" y2="0" stroke="#d4a574" stroke-width="1.3"/>
+                            <circle cx="290" cy="0" r="4" fill="#d4a574"/>
+                            <text x="304" y="5" fill="#d4a574" font-size="16" font-family="Cormorant" font-weight="600">01</text>
+                        </g>
+
+                        <g transform="translate(270, 226)">
+                            <ellipse rx="174" ry="54" fill="#191614" stroke="#c9b896" stroke-width="1.8"/>
+                            <ellipse rx="154" ry="46" fill="none" stroke="rgba(201,184,150,0.28)" stroke-width="1"/>
+                            <line x1="0" y1="0" x2="-58" y2="-18" stroke="#ede6dc" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="0" y1="0" x2="88" y2="-10" stroke="#ede6dc" stroke-width="3" stroke-linecap="round"/>
+                            <circle cx="0" cy="0" r="6" fill="#d4a574"/>
+                            <line x1="178" y1="0" x2="290" y2="0" stroke="#d4a574" stroke-width="1.3"/>
+                            <circle cx="290" cy="0" r="4" fill="#d4a574"/>
+                            <text x="304" y="5" fill="#d4a574" font-size="16" font-family="Cormorant" font-weight="600">02</text>
+                        </g>
+
+                        <g transform="translate(270, 354)">
+                            <ellipse rx="156" ry="48" fill="#1e2420" stroke="#d4a574" stroke-width="1.8"/>
+                            <rect x="-44" y="-16" width="88" height="32" rx="6" fill="#141312" stroke="#f0d3b2" stroke-width="1.5"/>
+                            <text x="0" y="5" text-anchor="middle" fill="#f0d3b2" font-size="13" font-family="IBM Plex Sans" letter-spacing="2">SoC BLE</text>
+                            <line x1="160" y1="0" x2="290" y2="0" stroke="#d4a574" stroke-width="1.3"/>
+                            <circle cx="290" cy="0" r="4" fill="#d4a574"/>
+                            <text x="304" y="5" fill="#d4a574" font-size="16" font-family="Cormorant" font-weight="600">03</text>
+                        </g>
+
+                        <g transform="translate(270, 480)">
+                            <ellipse rx="164" ry="50" fill="#261f1a" stroke="#e8b4b8" stroke-width="1.8"/>
+                            <ellipse rx="112" ry="33" fill="rgba(212,165,116,0.16)" stroke="#d4a574" stroke-width="1.4" stroke-dasharray="8 5"/>
+                            <text x="0" y="5" text-anchor="middle" fill="#e8e4df" font-size="14" font-family="IBM Plex Sans" letter-spacing="1.5">LI-ION 15 DÍAS</text>
+                            <line x1="168" y1="0" x2="290" y2="0" stroke="#d4a574" stroke-width="1.3"/>
+                            <circle cx="290" cy="0" r="4" fill="#d4a574"/>
+                            <text x="304" y="5" fill="#d4a574" font-size="16" font-family="Cormorant" font-weight="600">04</text>
+                        </g>
+
+                        <g transform="translate(270, 606)">
+                            <path d="M-184,0 A184,58 0 0,0 184,0 L184,18 A184,58 0 0,1 -184,18 Z" fill="url(#isoSteel)"/>
+                            <ellipse rx="184" ry="58" fill="#1c1917" stroke="#f0d3b2" stroke-width="2"/>
+                            <circle cx="-24" cy="0" r="11" fill="rgba(130,220,165,0.28)" stroke="#9be3b5" stroke-width="1.5"/>
+                            <circle cx="24" cy="0" r="11" fill="rgba(130,220,165,0.28)" stroke="#9be3b5" stroke-width="1.5"/>
+                            <circle cx="0" cy="0" r="6" fill="#d4a574"/>
+                            <line x1="188" y1="0" x2="290" y2="0" stroke="#d4a574" stroke-width="1.3"/>
+                            <circle cx="290" cy="0" r="4" fill="#d4a574"/>
+                            <text x="304" y="5" fill="#d4a574" font-size="16" font-family="Cormorant" font-weight="600">05</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="s4-layers reveal" style="--d:.32s">
+                    <div class="layer-card highlight">
+                        <div class="layer-num">01</div>
+                        <div>
+                            <h3>Cristal de Zafiro + Panel TOLED Táctil</h3>
+                            <p>Capa digital transparente de alta resistencia y bajo consumo que cubre toda la esfera.</p>
+                        </div>
+                    </div>
+                    <div class="layer-card">
+                        <div class="layer-num">02</div>
+                        <div>
+                            <h3>Agujas y Mecanismo Analógico</h3>
+                            <p>Movimiento tradicional independiente situado sobre esfera horológica clásica.</p>
+                        </div>
+                    </div>
+                    <div class="layer-card">
+                        <div class="layer-num">03</div>
+                        <div>
+                            <h3>Chip de Procesamiento</h3>
+                            <p>Arquitectura embebida para gestión fluida de conectividad, interfaz táctil y sensores.</p>
+                        </div>
+                    </div>
+                    <div class="layer-card">
+                        <div class="layer-num">04</div>
+                        <div>
+                            <h3>Batería Recargable Optimizada</h3>
+                            <p>Hasta 15 días de autonomía inteligente con sistema de base de carga magnética.</p>
+                        </div>
+                    </div>
+                    <div class="layer-card">
+                        <div class="layer-num">05</div>
+                        <div>
+                            <h3>Detector Óptico de Constantes Vitales + GPS</h3>
+                            <p>Monitorización continua de frecuencia cardíaca, pasos, actividad y sueño en la base de acero.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-soft-tr"></div>
+        <div class="orb orb-soft-bl"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">05 · Ventaja competitiva y posicionamiento</span>
+                    <span class="slide-meta">Segmento Premium Asequible</span>
+                </div>
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px">
+                    <h2 class="slide-title">Superando a los híbridos en <span class="gold-italic">estética, pantalla y precio</span></h2>
+                    <span class="tag" style="margin-bottom:8px;flex-shrink:0">Posicionamiento: Premium Asequible</span>
+                </div>
+            </div>
+
+            <div class="comp-table-wrap reveal" style="--d:.22s">
+                <table class="comp-table">
+                    <thead>
+                        <tr>
+                            <th>Característica</th>
+                            <th>Smartwatch Digital</th>
+                            <th>Reloj Clásico</th>
+                            <th>Híbridos Actuales<br><small style="font-size:11px;opacity:.75;letter-spacing:.1em">Withings / Festina</small></th>
+                            <th class="col-elysia">ELYSIA CLASSIC I</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Nivel de Estética</td>
+                            <td>Bajo</td>
+                            <td>Alto</td>
+                            <td>Medio (mini pantalla fija)</td>
+                            <td class="col-elysia">Medio-Alto (100% invisible)</td>
+                        </tr>
+                        <tr>
+                            <td>Pantalla Digital</td>
+                            <td>Completa fija</td>
+                            <td>Sin pantalla</td>
+                            <td>Mini pantalla negra incrustada</td>
+                            <td class="col-elysia">Esfera completa TOLED transparente</td>
+                        </tr>
+                        <tr>
+                            <td>Funciones Smart</td>
+                            <td>Máximas</td>
+                            <td>Ninguna</td>
+                            <td>Nivel bajo</td>
+                            <td class="col-elysia">Nivel medio (toda la esfera)</td>
+                        </tr>
+                        <tr>
+                            <td>Seguimiento Salud</td>
+                            <td>Alta precisión</td>
+                            <td>Ninguno</td>
+                            <td>Básicas</td>
+                            <td class="col-elysia">Básicas esenciales + GPS</td>
+                        </tr>
+                        <tr>
+                            <td>Autonomía</td>
+                            <td>2 – 7 días</td>
+                            <td>Años</td>
+                            <td>15 – 30 días</td>
+                            <td class="col-elysia">10 – 15 días</td>
+                        </tr>
+                        <tr>
+                            <td>Precio PVP</td>
+                            <td>450 € – 900 €</td>
+                            <td>500 € – +5.000 €</td>
+                            <td><strong style="color:var(--pink)">599 € – 600 €</strong></td>
+                            <td class="col-elysia" style="font-size:24px;font-family:'Cormorant',serif;font-weight:700">544,50 €</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel panel-gold s5-diff reveal" style="--d:.36s">
+                <div>
+                    <span class="eyebrow" style="font-size:13px">Diferencial competitivo directo</span>
+                    <p class="card-sub" style="margin-top:6px;font-size:21px;color:var(--text)">Frente a <strong>Festina Connected D (599 €)</strong> y <strong>Withings ScanWatch Nova (600 €)</strong> — que perforan la esfera con un parche digital permanente — <strong>Elysia oculta el 100% de la tecnología</strong> a menor precio.</p>
+                </div>
+                <div style="text-align:right;flex-shrink:0;padding-left:24px;border-left:1px solid rgba(212,165,116,0.35)">
+                    <div class="kpi-num" style="font-size:48px">-55 € PVP</div>
+                    <div class="kpi-label">Con esfera 100% limpia</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-1" style="opacity:.4"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">06 · Modelo de negocio y estrategia comercial (D2C)</span>
+                    <span class="slide-meta">E-Commerce propio + Taller</span>
+                </div>
+                <h2 class="slide-title">Venta directa de <span class="gold-italic">alto margen</span> y ecosistema de accesorios</h2>
+            </div>
+
+            <div class="s6-grid">
+                <div class="s6-col reveal" style="--d:.2s">
+                    <div class="panel panel-gold" style="padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px">
+                        <div>
+                            <span class="tag">Canal Direct-to-Consumer</span>
+                            <h3 class="card-heading" style="margin-top:12px">Sin Intermediarios</h3>
+                            <p class="card-sub" style="margin-top:8px">Venta online en <strong>e-commerce propio</strong> sin comisiones de joyerías, respaldada por atención presencial y soporte técnico en taller propio.</p>
+                        </div>
+                        <div style="text-align:right;flex-shrink:0">
+                            <div class="kpi-num" style="font-size:74px">59,36%</div>
+                            <div class="kpi-label">Margen Bruto Año 1</div>
+                        </div>
+                    </div>
+
+                    <div class="panel" style="padding:24px 30px;display:flex;flex-direction:column;gap:10px">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <span class="tag tag-muted">Facilidad de pago y fidelización</span>
+                            <span class="slide-meta">Klarna · Sequra</span>
+                        </div>
+                        <h3 class="card-heading" style="font-size:30px">Conversión sin Fricción y Soporte Directo</h3>
+                        <ul class="clean-list">
+                            <li>Pago único o <strong>financiación instantánea sin intereses</strong> (Klarna / Sequra).</li>
+                            <li>Acompañamiento directo pre y posventa vía <strong>chat web, teléfono y taller propio</strong>.</li>
+                        </ul>
+                    </div>
+
+                    <div class="panel panel-pink" style="padding:24px 30px;display:flex;flex-direction:column;gap:10px">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <span class="tag tag-pink">Marketing de alto impacto</span>
+                            <span class="slide-meta" style="color:var(--pink)">400 €/mes · 4.800 €/año</span>
+                        </div>
+                        <h3 class="card-heading" style="font-size:30px">Viralidad Visual del Efecto TOLED</h3>
+                        <p class="card-sub">Piezas cortas en redes sociales centradas en el <strong>contraste encendido / desaparición invisible</strong> de la pantalla + colaboraciones con creadores de moda y tecnología.</p>
+                    </div>
+                </div>
+
+                <div class="panel s6-col reveal" style="--d:.32s" style="padding:30px 34px">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="eyebrow">Unit Economics (Precios sin IVA)</span>
+                        <span class="slide-meta">Coste vs Precio de venta</span>
+                    </div>
+
+                    <div class="unit-card primary">
+                        <div class="unit-head">
+                            <h4>Elysia Classic I</h4>
+                            <span class="unit-margin-pill">Margen unitario: +280 € (62,2%)</span>
+                        </div>
+                        <div class="unit-flow">
+                            <span style="color:var(--pink)">Coste: <strong>170 €</strong></span>
+                            <span style="color:var(--gold)">➔</span>
+                            <span style="color:var(--text)">Venta: <strong>450 €</strong></span>
+                        </div>
+                        <div class="unit-bar">
+                            <div class="unit-bar-cost" style="width:37.8%"></div>
+                            <div class="unit-bar-profit" style="width:62.2%"></div>
+                        </div>
+                    </div>
+
+                    <div class="unit-card">
+                        <div class="unit-head">
+                            <h4>Correas Intercambiables</h4>
+                            <span class="unit-margin-pill">Margen unitario: +31 € (68,9%)</span>
+                        </div>
+                        <div class="unit-flow">
+                            <span style="color:var(--pink)">Coste: <strong>14 €</strong></span>
+                            <span style="color:var(--gold)">➔</span>
+                            <span style="color:var(--text)">Venta: <strong>45 €</strong></span>
+                        </div>
+                        <div class="unit-bar">
+                            <div class="unit-bar-cost" style="width:31.1%"></div>
+                            <div class="unit-bar-profit" style="width:68.9%"></div>
+                        </div>
+                    </div>
+
+                    <div class="unit-card">
+                        <div class="unit-head">
+                            <h4>Base de Carga Magnética</h4>
+                            <span class="unit-margin-pill">Margen unitario: +17 € (68,0%)</span>
+                        </div>
+                        <div class="unit-flow">
+                            <span style="color:var(--pink)">Coste: <strong>8 €</strong></span>
+                            <span style="color:var(--gold)">➔</span>
+                            <span style="color:var(--text)">Venta: <strong>25 €</strong></span>
+                        </div>
+                        <div class="unit-bar">
+                            <div class="unit-bar-cost" style="width:32%"></div>
+                            <div class="unit-bar-profit" style="width:68%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-soft-tr"></div>
+        <div class="orb orb-3"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">07 · Operativa y equipo fundador</span>
+                    <span class="slide-meta">3 Ingenieros Informáticos</span>
+                </div>
+                <h2 class="slide-title">Estructura ágil <em>Asset-Light</em> con ingeniería propia</h2>
+            </div>
+
+            <div class="s7-ops-grid reveal" style="--d:.2s">
+                <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="tag tag-muted">01 · Fabricación externa especializada</span>
+                        <span class="slide-meta">CAPEX Industrial 0 €</span>
+                    </div>
+                    <h3 class="card-heading">Externalización Inteligente de Piezas</h3>
+                    <p class="card-sub">Red de proveedores especializados para <strong>paneles TOLED, chips, sensores, cajas de acero, mecanismos y cristal de zafiro</strong>, evitando costes millonarios de fábrica propia.</p>
+                </div>
+
+                <div class="panel panel-gold" style="display:flex;flex-direction:column;gap:12px">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="tag">02 · Control interno de valor</span>
+                        <span class="slide-meta" style="color:var(--gold-bright)">Taller / Oficina · 600 €/mes</span>
+                    </div>
+                    <h3 class="card-heading">I+D, Software y Calidad Reloj a Reloj</h3>
+                    <p class="card-sub">Integración electrónica, firmware propio, <strong>verificación individual de calidad unidad por unidad</strong> antes de cada envío y gestión directa de garantías.</p>
+                </div>
+            </div>
+
+            <div class="s7-team-grid reveal" style="--d:.32s">
+                <div class="panel role-card">
+                    <span class="role-num">Pilar I · Ingeniería</span>
+                    <h3 class="card-heading">Dirección Técnica</h3>
+                    <ul class="clean-list">
+                        <li>Desarrollo interno del <strong>firmware del reloj</strong> e interfaz TOLED.</li>
+                        <li>Arquitectura y mantenimiento de la <strong>tienda online D2C</strong>.</li>
+                        <li><strong>Ahorro crítico</strong> en costes externos de desarrollo software.</li>
+                    </ul>
+                </div>
+
+                <div class="panel role-card">
+                    <span class="role-num">Pilar II · Supply &amp; QA</span>
+                    <h3 class="card-heading">Dirección de Operaciones</h3>
+                    <ul class="clean-list">
+                        <li>Negociación y homologación con <strong>proveedores internacionales</strong>.</li>
+                        <li>Gestión de compras, inventario y logística de envíos.</li>
+                        <li>Supervisión de <strong>ensamblaje final y control de calidad</strong>.</li>
+                    </ul>
+                </div>
+
+                <div class="panel role-card">
+                    <span class="role-num">Pilar III · Crecimiento</span>
+                    <h3 class="card-heading">Dirección Comercial y Marketing</h3>
+                    <ul class="clean-list">
+                        <li>Identidad de marca, posicionamiento y contenidos virales.</li>
+                        <li>Gestión de redes sociales y <strong>campañas con influencers</strong>.</li>
+                        <li>Liderazgo de <strong>atención al cliente</strong> y experiencia posventa.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="panel panel-pink reveal" style="--d:.42s;padding:20px 32px;display:flex;align-items:center;justify-content:space-between">
+                <div>
+                    <span class="eyebrow" style="color:var(--pink);font-size:13px">Alineación y compromiso fundador</span>
+                    <p class="card-sub" style="margin-top:4px;color:var(--text)">Sueldo inicial ajustado para proteger la tesorería y <strong>maximizar la reinversión operativa</strong> durante el despegue.</p>
+                </div>
+                <div style="text-align:right;flex-shrink:0">
+                    <div class="kpi-num" style="font-size:44px;color:var(--pink)">6.000 €/año</div>
+                    <div class="kpi-label">Por socio + cuota autónomo</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-center"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">08 · Plan de inversión y financiación inicial</span>
+                    <span class="slide-meta">Colchón extra de +1.557,50 €</span>
+                </div>
+                <h2 class="slide-title">Puesta en marcha realista, sólida y de <span class="gold-italic">bajo endeudamiento</span></h2>
+            </div>
+
+            <div class="s8-grid">
+                <div class="panel reveal" style="--d:.2s;display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline">
+                        <div>
+                            <span class="tag tag-muted">Aplicación de fondos</span>
+                            <h3 class="card-heading" style="margin-top:10px">Inversión Inicial Necesaria</h3>
+                        </div>
+                        <div class="kpi-num" style="font-size:54px">24.442,50 €</div>
+                    </div>
+
+                    <div class="inv-block">
+                        <div class="inv-block-head">
+                            <strong style="font:600 24px/1 'Cormorant',serif;color:var(--gold-bright)">Activo No Corriente</strong>
+                            <strong style="color:var(--text);font-size:19px">13.650,00 €</strong>
+                        </div>
+                        <div class="inv-items">
+                            <div class="inv-row"><span>I+D e integración TOLED</span><strong>4.500 €</strong></div>
+                            <div class="inv-row"><span>Equipos informáticos</span><strong>2.400 €</strong></div>
+                            <div class="inv-row"><span>Software y e-commerce</span><strong>1.800 €</strong></div>
+                            <div class="inv-row"><span>Maquinaria y utillaje</span><strong>1.500 €</strong></div>
+                            <div class="inv-row"><span>Mobiliario de taller</span><strong>1.200 €</strong></div>
+                            <div class="inv-row"><span>Fianza del local</span><strong>1.200 €</strong></div>
+                            <div class="inv-row"><span>Gastos de constitución</span><strong>600 €</strong></div>
+                            <div class="inv-row"><span>Marca y patentes</span><strong>450 €</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="inv-block">
+                        <div class="inv-block-head">
+                            <strong style="font:600 24px/1 'Cormorant',serif;color:var(--gold-bright)">Activo Corriente</strong>
+                            <strong style="color:var(--text);font-size:19px">7.800,00 €</strong>
+                        </div>
+                        <div class="inv-items">
+                            <div class="inv-row"><span>Reserva de liquidez en caja</span><strong>6.000 €</strong></div>
+                            <div class="inv-row"><span>Stock inicial componentes</span><strong>1.800 €</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="inv-block" style="display:flex;justify-content:space-between;align-items:center;padding:14px 22px">
+                        <span style="color:var(--muted);font-size:18px">IVA inicial soportado</span>
+                        <strong style="color:var(--text);font-size:19px">2.992,50 €</strong>
+                    </div>
+                </div>
+
+                <div class="panel panel-gold reveal" style="--d:.32s;display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline">
+                        <div>
+                            <span class="tag">Origen de recursos</span>
+                            <h3 class="card-heading" style="margin-top:10px">Financiación Captada</h3>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="kpi-num" style="font-size:54px">26.000,00 €</div>
+                            <div style="color:var(--champ);font-size:15px">Excedente de tesorería: +1.557,50 €</div>
+                        </div>
+                    </div>
+
+                    <div style="height:18px;border-radius:999px;overflow:hidden;display:flex;background:rgba(0,0,0,0.35);border:1px solid rgba(212,165,116,0.3)">
+                        <div style="width:46%;background:linear-gradient(90deg,#d4a574,#f0d3b2)" title="46% Capital Propio"></div>
+                        <div style="width:42%;background:#8e6c52" title="42% Microcrédito"></div>
+                        <div style="width:12%;background:#e8b4b8" title="12% Subvención IDI"></div>
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:14px">
+                        <div class="fund-source">
+                            <div class="fund-pct">46%</div>
+                            <div>
+                                <h4 style="font:600 25px/1.1 'Cormorant',serif;color:var(--text)">Capital Propio de los Socios</h4>
+                                <p style="font-size:16px;color:var(--muted);margin-top:4px">4.000 € aportados directamente por cada socio fundador</p>
+                            </div>
+                            <strong style="font-size:22px;color:var(--gold-bright)">12.000 €</strong>
+                        </div>
+
+                        <div class="fund-source">
+                            <div class="fund-pct" style="color:var(--champ)">42%</div>
+                            <div>
+                                <h4 style="font:600 25px/1.1 'Cormorant',serif;color:var(--text)">Microcrédito Bancario</h4>
+                                <p style="font-size:16px;color:var(--muted);margin-top:4px">5,50% interés a 5 años · Cuota de solo <strong style="color:var(--text)">210,11 €/mes</strong></p>
+                            </div>
+                            <strong style="font-size:22px;color:var(--text)">11.000 €</strong>
+                        </div>
+
+                        <div class="fund-source">
+                            <div class="fund-pct" style="color:var(--pink)">12%</div>
+                            <div>
+                                <h4 style="font:600 25px/1.1 'Cormorant',serif;color:var(--text)">Subvención IDI Baleares</h4>
+                                <p style="font-size:16px;color:var(--muted);margin-top:4px">Fondo a fondo perdido para emprendimiento joven</p>
+                            </div>
+                            <strong style="font-size:22px;color:var(--pink)">3.000 €</strong>
+                        </div>
+                    </div>
+
+                    <div style="padding:14px 20px;border-radius:12px;background:rgba(15,15,15,0.55);border:1px solid rgba(212,165,116,0.28);text-align:center;font-size:18px;color:var(--gold-bright)">
+                        <strong>Años 2 y 3 autofinanciados al 100%</strong> mediante los beneficios generados.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-soft-tr"></div>
+        <div class="orb orb-soft-bl"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">09 · Viabilidad económico-financiera (Proyección a 3 años)</span>
+                    <span class="slide-meta">Crecimiento estimado +25% anual</span>
+                </div>
+                <h2 class="slide-title">Rentabilidad positiva desde el <span class="gold-italic">Año 1</span> y escalado exponencial</h2>
+            </div>
+
+            <div class="s9-top-kpis reveal" style="--d:.18s">
+                <div class="panel" style="padding:18px 26px;display:flex;align-items:center;justify-content:space-between">
+                    <div>
+                        <div class="kpi-label" style="margin-top:0">Punto de Equilibrio Año 1</div>
+                        <div class="kpi-note">160 unidades anuales</div>
+                    </div>
+                    <div class="kpi-num" style="font-size:48px">~13 uds/mes</div>
+                </div>
+                <div class="panel" style="padding:18px 26px;display:flex;align-items:center;justify-content:space-between">
+                    <div>
+                        <div class="kpi-label" style="margin-top:0">Costes Fijos Estables</div>
+                        <div class="kpi-note">Estructura controlada 3 años</div>
+                    </div>
+                    <div class="kpi-num" style="font-size:48px">~39.000 €</div>
+                </div>
+                <div class="panel panel-gold" style="padding:18px 26px;display:flex;align-items:center;justify-content:space-between">
+                    <div>
+                        <div class="kpi-label" style="margin-top:0;color:var(--gold-bright)">Apalancamiento Operativo</div>
+                        <div class="kpi-note">+56% ventas en 3 años</div>
+                    </div>
+                    <div class="kpi-num" style="font-size:48px">11,6× Neto</div>
+                </div>
+            </div>
+
+            <div class="s9-main reveal" style="--d:.3s">
+                <div class="comp-table-wrap">
+                    <table class="fin-table">
+                        <thead>
+                            <tr>
+                                <th>Métrica Financiera</th>
+                                <th>AÑO 1</th>
+                                <th>AÑO 2 (+25%)</th>
+                                <th>AÑO 3 (+25%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Volumen Ventas</td>
+                                <td>160 rel. + 60 corr. + 30 bases</td>
+                                <td>200 rel. + 75 corr. + 38 bases</td>
+                                <td>250 rel. + 94 corr. + 47 bases</td>
+                            </tr>
+                            <tr class="row-strong">
+                                <td>Ingresos Netos (sin IVA)</td>
+                                <td>75.450,00 €</td>
+                                <td>94.312,50 €</td>
+                                <td>117.890,63 €</td>
+                            </tr>
+                            <tr>
+                                <td>Costes Variables (~40,5%)</td>
+                                <td>30.661,00 €</td>
+                                <td>38.133,75 €</td>
+                                <td>47.667,19 €</td>
+                            </tr>
+                            <tr class="row-strong">
+                                <td>Margen Bruto (~59,5%)</td>
+                                <td>44.789,00 €</td>
+                                <td>56.178,75 €</td>
+                                <td>70.223,44 €</td>
+                            </tr>
+                            <tr>
+                                <td>Costes Fijos Operativos</td>
+                                <td>38.808,00 €</td>
+                                <td>38.988,00 €</td>
+                                <td>39.172,50 €</td>
+                            </tr>
+                            <tr class="row-strong">
+                                <td>EBITDA</td>
+                                <td>5.981,00 €</td>
+                                <td>17.190,75 €</td>
+                                <td>31.050,94 €</td>
+                            </tr>
+                            <tr>
+                                <td>Resultado Explotación (EBIT)</td>
+                                <td>2.877,00 €</td>
+                                <td>14.179,75 €</td>
+                                <td>27.392,94 €</td>
+                            </tr>
+                            <tr class="row-net">
+                                <td>BENEFICIO NETO FINAL</td>
+                                <td>+1.972,90 €</td>
+                                <td>+11.674,47 €</td>
+                                <td>+23.005,23 €</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;padding:26px 30px">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="tag">Escalado de Resultados</span>
+                        <span class="slide-meta">Ingresos vs Beneficio Neto</span>
+                    </div>
+
+                    <svg viewBox="0 0 560 320" width="100%" height="310" aria-label="Gráfico proyección financiera 3 años">
+                        <line x1="40" y1="265" x2="530" y2="265" stroke="rgba(232,228,223,0.18)" stroke-width="1"/>
+                        <line x1="40" y1="190" x2="530" y2="190" stroke="rgba(232,180,184,0.32)" stroke-width="1.4" stroke-dasharray="6 5"/>
+                        <text x="44" y="182" fill="#e8b4b8" font-size="11" font-family="IBM Plex Sans">COSTES FIJOS ESTABLES (~39k €)</text>
+
+                        <rect x="86" y="122" width="48" height="143" rx="6" fill="rgba(201,184,150,0.28)" stroke="#c9b896"/>
+                        <rect x="142" y="254" width="48" height="11" rx="4" fill="#d4a574"/>
+                        <text x="110" y="112" text-anchor="middle" fill="#c9b896" font-size="13" font-family="IBM Plex Sans">75,5k €</text>
+                        <text x="166" y="244" text-anchor="middle" fill="#f0d3b2" font-size="13" font-weight="600" font-family="IBM Plex Sans">+2,0k €</text>
+                        <text x="138" y="292" text-anchor="middle" fill="#e8e4df" font-size="14" font-family="IBM Plex Sans">AÑO 1</text>
+
+                        <rect x="246" y="86" width="48" height="179" rx="6" fill="rgba(201,184,150,0.34)" stroke="#c9b896"/>
+                        <rect x="302" y="216" width="48" height="49" rx="5" fill="#d4a574"/>
+                        <text x="270" y="76" text-anchor="middle" fill="#c9b896" font-size="13" font-family="IBM Plex Sans">94,3k €</text>
+                        <text x="326" y="206" text-anchor="middle" fill="#f0d3b2" font-size="13" font-weight="600" font-family="IBM Plex Sans">+11,7k €</text>
+                        <text x="298" y="292" text-anchor="middle" fill="#e8e4df" font-size="14" font-family="IBM Plex Sans">AÑO 2</text>
+
+                        <rect x="406" y="42" width="48" height="223" rx="6" fill="rgba(201,184,150,0.42)" stroke="#c9b896"/>
+                        <rect x="462" y="168" width="48" height="97" rx="5" fill="#f0d3b2"/>
+                        <text x="430" y="32" text-anchor="middle" fill="#c9b896" font-size="13" font-family="IBM Plex Sans">117,9k €</text>
+                        <text x="486" y="156" text-anchor="middle" fill="#fff6ea" font-size="14" font-weight="600" font-family="IBM Plex Sans">+23,0k €</text>
+                        <text x="458" y="292" text-anchor="middle" fill="#e8e4df" font-size="14" font-family="IBM Plex Sans">AÑO 3</text>
+                    </svg>
+
+                    <p class="card-sub" style="font-size:17px">Al mantenerse estables los costes fijos (~39.000 €), un incremento del <strong>56% en ventas</strong> multiplica el <strong>Beneficio Neto por 11,6×</strong> en solo tres ejercicios.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-center"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">10 · Gestión de riesgos, ética y sostenibilidad</span>
+                    <span class="slide-meta">Estándares UE · RGPD · CE</span>
+                </div>
+                <h2 class="slide-title">Proyecto blindado, responsable y <em>alineado con Europa</em></h2>
+            </div>
+
+            <div class="s10-grid">
+                <div class="s10-col reveal" style="--d:.2s">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px">
+                        <span class="tag">Plan de mitigación de riesgos</span>
+                        <span class="slide-meta">Continuidad operativa</span>
+                    </div>
+
+                    <div class="panel s10-item">
+                        <h3 class="card-heading">Cadena de Suministro Resiliente</h3>
+                        <p class="card-sub">Homologación de un mínimo de <strong>2 proveedores independientes por cada componente crítico</strong> para eliminar cuellos de botella, retrasos o sobrecostes.</p>
+                    </div>
+
+                    <div class="panel s10-item">
+                        <h3 class="card-heading">Control de Riesgo Técnico</h3>
+                        <p class="card-sub">Equilibrio óptimo entre <strong>grosor clásico, resistencia al agua y autonomía</strong> centrando la primera generación en funciones esenciales altamente depuradas.</p>
+                    </div>
+
+                    <div class="panel panel-gold s10-item">
+                        <h3 class="card-heading">Garantía de Confianza para Marca Emergente</h3>
+                        <p class="card-sub">Respaldo total al comprador con <strong>garantía oficial europea de 3 años</strong> y política transparente de <strong>prueba y devolución de 30 días</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="s10-col reveal" style="--d:.32s">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px">
+                        <span class="tag tag-pink">Responsabilidad legal, social y ambiental</span>
+                        <span class="slide-meta">Ética por diseño</span>
+                    </div>
+
+                    <div class="panel s10-item">
+                        <h3 class="card-heading">Privacidad RGPD y Seguridad CE</h3>
+                        <p class="card-sub">Cifrado de extremo a extremo para datos biométricos y GPS, consentimiento explícito del usuario y <strong>prohibición absoluta de venta de datos a terceros</strong>.</p>
+                    </div>
+
+                    <div class="panel s10-item">
+                        <h3 class="card-heading">Impacto Social · Calm Technology</h3>
+                        <p class="card-sub">Fomenta el bienestar digital reduciendo la <strong>dependencia compulsiva del smartphone</strong> y las interrupciones en entornos laborales y personales.</p>
+                    </div>
+
+                    <div class="panel panel-pink s10-item">
+                        <h3 class="card-heading">Sostenibilidad contra la Obsolescencia</h3>
+                        <p class="card-sub">Construcción longeva en <strong>acero inoxidable y cristal de zafiro</strong> frente al reemplazo constante, junto a gestión certificada de residuos electrónicos.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-1" style="opacity:.45"></div>
+        <div class="orb orb-soft-bl"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">11 · Hoja de ruta y futuro (Roadmap)</span>
+                    <span class="slide-meta">Evolución Año 1 ➔ Línea Solar</span>
+                </div>
+                <h2 class="slide-title">De la validación del Classic I a la <span class="gold-italic">autonomía infinita</span></h2>
+            </div>
+
+            <div class="s11-phases reveal" style="--d:.2s">
+                <div class="panel phase-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="phase-num">01</span>
+                        <span class="tag tag-muted">Año 1</span>
+                    </div>
+                    <div>
+                        <h3 class="card-heading">Lanzamiento y Validación</h3>
+                        <ul class="clean-list" style="margin-top:14px">
+                            <li>Comercialización de las primeras <strong>160 unidades</strong> en canal D2C.</li>
+                            <li>Captación de reseñas verificadas y embajadores iniciales.</li>
+                            <li>Mejora continua del sistema operativo vía <strong>actualizaciones OTA</strong>.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="panel phase-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="phase-num">02</span>
+                        <span class="tag tag-muted">Años 2 – 3</span>
+                    </div>
+                    <div>
+                        <h3 class="card-heading">Consolidación y Escalado</h3>
+                        <ul class="clean-list" style="margin-top:14px">
+                            <li>Crecimiento sostenido hasta <strong>250+ unidades anuales</strong>.</li>
+                            <li>Expansión del catálogo de <strong>correas y accesorios</strong> de alto margen.</li>
+                            <li>Posicionamiento de referencia en el segmento híbrido europeo.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="panel panel-gold phase-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="phase-num" style="color:var(--gold-bright)">03</span>
+                        <span class="tag">Nueva Línea I+D</span>
+                    </div>
+                    <div>
+                        <h3 class="card-heading">Elysia Solar</h3>
+                        <ul class="clean-list" style="margin-top:14px">
+                            <li>Integración de <strong>carga solar invisible</strong> directamente en la esfera.</li>
+                            <li>Recarga automática mientras la pantalla TOLED permanece apagada.</li>
+                            <li>Máxima autonomía energética y liderazgo en sostenibilidad.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel panel-gold s11-solar-showcase reveal" style="--d:.35s">
+                <div>
+                    <span class="eyebrow" style="font-size:13px">Visión tecnológica · Próxima generación</span>
+                    <h3 class="card-heading" style="margin-top:8px;font-size:38px">Arquitectura Fotovoltaica Invisible</h3>
+                    <p class="card-sub" style="margin-top:10px;color:var(--text)">Durante el 95% del día en que el reloj opera en <strong>Modo Clásico transparente</strong>, la luz atraviesa el cristal de zafiro y alimenta la microcelda solar bajo la esfera sin alterar su estética mecánica.</p>
+                </div>
+
+                <svg viewBox="0 0 540 190" width="100%" height="185" aria-label="Esquema carga solar invisible Elysia Solar">
+                    <line x1="60" y1="18" x2="125" y2="74" stroke="#f0d3b2" stroke-width="1.8" stroke-dasharray="5 4"/>
+                    <line x1="110" y1="12" x2="165" y2="74" stroke="#f0d3b2" stroke-width="1.8" stroke-dasharray="5 4"/>
+                    <line x1="160" y1="18" x2="205" y2="74" stroke="#f0d3b2" stroke-width="1.8" stroke-dasharray="5 4"/>
+                    <circle cx="52" cy="14" r="7" fill="#f0d3b2"/>
+
+                    <rect x="70" y="76" width="210" height="20" rx="10" fill="rgba(243,217,184,0.2)" stroke="#f3d9b8" stroke-width="1.4"/>
+                    <text x="175" y="90" text-anchor="middle" fill="#fff6ea" font-size="11" font-family="IBM Plex Sans">ZAFIRO + TOLED EN REPOSO (TRANSPARENTE)</text>
+
+                    <rect x="70" y="108" width="210" height="22" rx="10" fill="rgba(212,165,116,0.28)" stroke="#d4a574" stroke-width="1.4"/>
+                    <text x="175" y="123" text-anchor="middle" fill="#f0d3b2" font-size="11" font-family="IBM Plex Sans">CAPA SOLAR MICRO-PERFORADA EN ESFERA</text>
+
+                    <rect x="70" y="142" width="210" height="24" rx="10" fill="#1e1a17" stroke="#c9b896" stroke-width="1.4"/>
+                    <text x="175" y="158" text-anchor="middle" fill="#e8e4df" font-size="11" font-family="IBM Plex Sans">BATERÍA EN RECARGA CONTINUA</text>
+
+                    <path d="M300 120 L355 120" stroke="#d4a574" stroke-width="2"/>
+                    <circle cx="435" cy="112" r="58" fill="rgba(212,165,116,0.14)" stroke="#f0d3b2" stroke-width="1.6"/>
+                    <text x="435" y="106" text-anchor="middle" fill="#fff6ea" font-size="24" font-family="Cormorant" font-weight="600">∞</text>
+                    <text x="435" y="128" text-anchor="middle" fill="#d4a574" font-size="11" font-family="IBM Plex Sans" letter-spacing="1.5">AUTONOMÍA</text>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="orb orb-1" style="opacity:.5"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+        <div class="vline"></div>
+        <div class="slide-frame">
+            <div class="slide-top reveal" style="--d:.08s">
+                <div class="eyebrow-row">
+                    <span class="eyebrow">12 · Por qué invertir en Elysia</span>
+                    <span class="slide-meta">Resumen ejecutivo de inversión</span>
+                </div>
+                <h2 class="slide-title">La oportunidad de liderar la nueva generación de <em>relojería híbrida</em></h2>
+            </div>
+
+            <div class="s12-grid reveal" style="--d:.22s">
+                <div class="panel reason-card">
+                    <div class="reason-idx">01</div>
+                    <div>
+                        <span class="tag">Producto Único</span>
+                        <h3 class="card-heading" style="margin-top:10px">Superioridad Estética a 544,50 €</h3>
+                        <p class="card-sub" style="margin-top:6px">Pantalla <strong>TOLED transparente completa</strong> que supera en diseño y limpieza visual a competidores híbridos de <strong>600 €</strong> a un precio más competitivo.</p>
+                    </div>
+                </div>
+
+                <div class="panel reason-card">
+                    <div class="reason-idx">02</div>
+                    <div>
+                        <span class="tag">Modelo D2C de Alto Margen</span>
+                        <h3 class="card-heading" style="margin-top:10px">59,36% de Margen Bruto</h3>
+                        <p class="card-sub" style="margin-top:6px">Venta directa al consumidor en <strong>e-commerce propio sin intermediarios</strong>, potenciada por compras recurrentes de correas y accesorios.</p>
+                    </div>
+                </div>
+
+                <div class="panel reason-card">
+                    <div class="reason-idx">03</div>
+                    <div>
+                        <span class="tag">Inversión Contenida y Comprometida</span>
+                        <h3 class="card-heading" style="margin-top:10px">Solo 24.442,50 € Requeridos</h3>
+                        <p class="card-sub" style="margin-top:6px">Estructura ligera con el <strong>46% del capital aportado por los propios socios fundadores</strong> (12.000 €) y cuota bancaria mínima (210,11 €/mes).</p>
+                    </div>
+                </div>
+
+                <div class="panel panel-gold reason-card">
+                    <div class="reason-idx" style="color:var(--gold-bright)">04</div>
+                    <div>
+                        <span class="tag">Rentabilidad Inmediata</span>
+                        <h3 class="card-heading" style="margin-top:10px">Cero Años en Pérdidas</h3>
+                        <p class="card-sub" style="margin-top:6px;color:var(--text)">Beneficio positivo desde el primer ejercicio (<strong>+1.972,90 € en Año 1</strong>) escalando hasta <strong>+23.005,23 € netos en Año 3</strong> (11,6×).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="closing-banner reveal" style="--d:.38s">
+                <div>
+                    <div class="closing-brand">ELYSIA</div>
+                    <div style="font:300 16px/1 'IBM Plex Sans',sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:10px">Nazar Petrushchak · Sergi Moll Brisa · Francisco Mesa Muñoz</div>
+                </div>
+                <div class="closing-quote">
+                    “El tiempo es clásico.<br>Tu forma de vivirlo, inteligente.”
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+</div>
+
+<nav class="deck-controls" aria-label="Navegación de diapositivas">
+    <button class="ctrl-btn" id="prevSlide" aria-label="Diapositiva anterior">←</button>
+    <div class="ctrl-dots" id="ctrlDots"></div>
+    <span class="ctrl-count" id="ctrlCount">01 / 12</span>
+    <button class="ctrl-btn" id="nextSlide" aria-label="Siguiente diapositiva">→</button>
+</nav>
+
+<script>
+(function () {
+    const STORAGE_KEY = 'elysia_classic_deck_v1';
+    const stage = document.getElementById('deckStage');
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsWrap = document.getElementById('ctrlDots');
+    const countLabel = document.getElementById('ctrlCount');
+    const prevBtn = document.getElementById('prevSlide');
+    const nextBtn = document.getElementById('nextSlide');
+    const hotzone = document.getElementById('editHotzone');
+    const editToggle = document.getElementById('editToggle');
+
+    let currentIndex = 0;
+    let wheelLocked = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let editActive = false;
+    let hideTimeout = null;
+
+    function updateStageScale() {
+        const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        const offsetX = (window.innerWidth - 1920 * factor) / 2;
+        const offsetY = (window.innerHeight - 1080 * factor) / 2;
+        stage.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${factor})`;
+    }
+
+    function buildClockTicks() {
+        const svgNs = 'http://www.w3.org/2000/svg';
+        document.querySelectorAll('.ticks').forEach((group) => {
+            if (group.children.length > 0) return;
+            for (let index = 0; index < 60; index++) {
+                const line = document.createElementNS(svgNs, 'line');
+                const isMajor = index % 5 === 0;
+                line.setAttribute('y1', -194);
+                line.setAttribute('y2', isMajor ? -168 : -184);
+                line.setAttribute('class', isMajor ? 'tick major' : 'tick');
+                line.setAttribute('transform', `rotate(${index * 6})`);
+                group.appendChild(line);
+            }
+        });
+    }
+
+    function startWatchMovement() {
+        const hourHand = document.querySelector('.hand-h');
+        const minuteHand = document.querySelector('.hand-m');
+        const secondHand = document.querySelector('.hand-s');
+        if (!hourHand || !minuteHand || !secondHand) return;
+
+        function animateHands() {
+            const now = new Date();
+            const seconds = now.getSeconds() + now.getMilliseconds() / 1000;
+            const minutes = now.getMinutes() + seconds / 60;
+            const hours = (now.getHours() % 12) + minutes / 60;
+            hourHand.setAttribute('transform', `rotate(${hours * 30})`);
+            minuteHand.setAttribute('transform', `rotate(${minutes * 6})`);
+            secondHand.setAttribute('transform', `rotate(${seconds * 6})`);
+            requestAnimationFrame(animateHands);
+        }
+
+        requestAnimationFrame(animateHands);
+    }
+
+    function renderDots() {
+        dotsWrap.innerHTML = '';
+        slides.forEach((_, idx) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = idx === currentIndex ? 'ctrl-dot current' : 'ctrl-dot';
+            dot.setAttribute('aria-label', `Ir a diapositiva ${idx + 1}`);
+            dot.addEventListener('click', () => goToSlide(idx));
+            dotsWrap.appendChild(dot);
+        });
+    }
+
+    function updateChrome() {
+        const humanIndex = String(currentIndex + 1).padStart(2, '0');
+        const totalCount = String(slides.length).padStart(2, '0');
+        countLabel.textContent = `${humanIndex} / ${totalCount}`;
+        Array.from(dotsWrap.children).forEach((dot, idx) => {
+            dot.classList.toggle('current', idx === currentIndex);
+        });
+    }
+
+    function goToSlide(targetIndex) {
+        const bounded = Math.max(0, Math.min(targetIndex, slides.length - 1));
+        currentIndex = bounded;
+        slides.forEach((slide, idx) => {
+            const isTarget = idx === currentIndex;
+            slide.classList.toggle('active', isTarget);
+            if (!isTarget) {
+                slide.classList.remove('visible');
+            }
+        });
+        requestAnimationFrame(() => {
+            slides[currentIndex].classList.add('visible');
+        });
+        updateChrome();
+        history.replaceState(null, '', `#${currentIndex + 1}`);
+    }
+
+    function readInitialHash() {
+        const raw = window.location.hash.replace('#', '');
+        const parsed = parseInt(raw, 10);
+        if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= slides.length) {
+            return parsed - 1;
+        }
+        return 0;
+    }
+
+    function editableNodes() {
+        return stage.querySelectorAll('h1, h2, h3, h4, p, li, td, th, span, small, strong, div.kpi-num, div.kpi-label, div.kpi-note, div.closing-brand, div.closing-quote');
+    }
+
+    function saveEdits() {
+        const snapshot = Array.from(editableNodes()).map((el) => el.innerHTML);
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        } catch (_) {}
+    }
+
+    function restoreEdits() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const snapshot = JSON.parse(raw);
+            const nodes = Array.from(editableNodes());
+            if (!Array.isArray(snapshot) || snapshot.length !== nodes.length) return;
+            nodes.forEach((node, idx) => {
+                node.innerHTML = snapshot[idx];
+            });
+        } catch (_) {}
+    }
+
+    function exportHtmlFile() {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach((node) => node.removeAttribute('contenteditable'));
+        clone.body.classList.remove('editing-active');
+        const toggleClone = clone.querySelector('#editToggle');
+        if (toggleClone) toggleClone.classList.remove('active', 'show');
+        const serialized = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([serialized], { type: 'text/html;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'elysia-classic-i-pitch.html';
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+
+    function toggleEditMode() {
+        editActive = !editActive;
+        document.body.classList.toggle('editing-active', editActive);
+        editToggle.classList.toggle('active', editActive);
+        editToggle.classList.toggle('show', editActive);
+        editToggle.textContent = editActive ? 'Guardando · Ctrl+S' : 'Editar texto';
+        editableNodes().forEach((node) => {
+            if (editActive) {
+                node.setAttribute('contenteditable', 'true');
+            } else {
+                node.removeAttribute('contenteditable');
+            }
+        });
+        if (!editActive) {
+            saveEdits();
+        }
+    }
+
+    stage.addEventListener('input', () => {
+        if (editActive) saveEdits();
+    });
+
+    prevBtn.addEventListener('click', () => goToSlide(currentIndex - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+    document.addEventListener('keydown', (event) => {
+        const isEditingTarget = event.target && event.target.getAttribute && event.target.getAttribute('contenteditable') === 'true';
+
+        if ((event.ctrlKey || event.metaKey) && (event.key === 's' || event.key === 'S')) {
+            event.preventDefault();
+            saveEdits();
+            exportHtmlFile();
+            return;
+        }
+
+        if ((event.key === 'e' || event.key === 'E') && !isEditingTarget) {
+            event.preventDefault();
+            toggleEditMode();
+            return;
+        }
+
+        if (isEditingTarget) return;
+
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === ' ') {
+            event.preventDefault();
+            goToSlide(currentIndex + 1);
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'PageUp') {
+            event.preventDefault();
+            goToSlide(currentIndex - 1);
+        } else if (event.key === 'Home') {
+            event.preventDefault();
+            goToSlide(0);
+        } else if (event.key === 'End') {
+            event.preventDefault();
+            goToSlide(slides.length - 1);
+        }
+    });
+
+    window.addEventListener('wheel', (event) => {
+        if (editActive || wheelLocked) return;
+        if (Math.abs(event.deltaY) < 28 && Math.abs(event.deltaX) < 28) return;
+        wheelLocked = true;
+        const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+        if (delta > 0) {
+            goToSlide(currentIndex + 1);
+        } else {
+            goToSlide(currentIndex - 1);
+        }
+        setTimeout(() => {
+            wheelLocked = false;
+        }, 520);
+    }, { passive: true });
+
+    window.addEventListener('touchstart', (event) => {
+        if (!event.touches.length) return;
+        touchStartX = event.touches[0].clientX;
+        touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchend', (event) => {
+        if (editActive || !event.changedTouches.length) return;
+        const dx = event.changedTouches[0].clientX - touchStartX;
+        const dy = event.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) goToSlide(currentIndex + 1);
+            else goToSlide(currentIndex - 1);
+        }
+    }, { passive: true });
+
+    hotzone.addEventListener('mouseenter', () => {
+        clearTimeout(hideTimeout);
+        editToggle.classList.add('show');
+    });
+
+    hotzone.addEventListener('mouseleave', () => {
+        hideTimeout = setTimeout(() => {
+            if (!editActive) editToggle.classList.remove('show');
+        }, 400);
+    });
+
+    editToggle.addEventListener('mouseenter', () => {
+        clearTimeout(hideTimeout);
+    });
+
+    editToggle.addEventListener('mouseleave', () => {
+        hideTimeout = setTimeout(() => {
+            if (!editActive) editToggle.classList.remove('show');
+        }, 400);
+    });
+
+    hotzone.addEventListener('click', toggleEditMode);
+    editToggle.addEventListener('click', toggleEditMode);
+    window.addEventListener('resize', updateStageScale);
+    window.addEventListener('hashchange', () => goToSlide(readInitialHash()));
+
+    updateStageScale();
+    buildClockTicks();
+    restoreEdits();
+    renderDots();
+    startWatchMovement();
+    goToSlide(readInitialHash());
+})();
+</script>
+</body>
+</html>
